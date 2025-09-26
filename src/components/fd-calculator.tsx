@@ -5,18 +5,21 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
+  PieChart as PieChartIcon,
   PiggyBank,
   CalendarDays,
   Percent,
   Repeat,
   Loader2,
 } from "lucide-react";
+import { PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -39,6 +42,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { getConvertedValue } from "@/lib/actions";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 
 const formSchema = z.object({
   principal: z.coerce
@@ -152,6 +160,25 @@ export default function FdCalculator() {
 
   const displayResult = convertedResult || baseResult;
   const displayCurrency = convertedResult ? selectedCurrency : "INR";
+  
+  const principalAmount = form.getValues('principal');
+  const pieData = displayResult
+    ? [
+        { name: "Principal", value: convertedResult ? (displayResult.maturityAmount - displayResult.interestEarned) : principalAmount, fill: "hsl(var(--secondary))" },
+        { name: "Interest", value: displayResult.interestEarned, fill: "hsl(var(--primary))" },
+      ]
+    : [];
+
+  const chartConfig = {
+    principal: {
+      label: "Principal",
+      color: "hsl(var(--secondary))",
+    },
+    interest: {
+      label: "Interest",
+      color: "hsl(var(--primary))",
+    },
+  };
 
   return (
     <div className="w-full max-w-6xl">
@@ -284,6 +311,54 @@ export default function FdCalculator() {
                         </p>}
                     </div>
                 </CardContent>
+                {displayResult && (
+                  <CardFooter className="flex-col gap-2 pt-4">
+                    <ChartContainer config={chartConfig} className="w-full h-64">
+                      <PieChart>
+                        <ChartTooltip
+                          content={({ payload }) => {
+                            if (payload && payload.length > 0) {
+                              const { name, value } = payload[0];
+                              return (
+                                <div className="p-2 bg-background border rounded-md shadow-md">
+                                  <p className="font-semibold">{name}</p>
+                                  <p>{formatCurrency(value as number, displayCurrency)}</p>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Pie
+                          data={pieData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={80}
+                          labelLine={false}
+                          label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                        >
+                          {pieData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Pie>
+                        <Legend
+                          content={({ payload }) => (
+                            <div className="flex justify-center gap-4 text-sm mt-4">
+                              {payload?.map((entry, index) => (
+                                <div key={`item-${index}`} className="flex items-center gap-2">
+                                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }} />
+                                  <span>{entry.value}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        />
+                      </PieChart>
+                    </ChartContainer>
+                  </CardFooter>
+                )}
             </Card>
         </div>
       </div>
