@@ -39,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { getConvertedValue } from "@/lib/actions";
+import FDPieChart from "@/components/pie-chart";
 
 const formSchema = z.object({
   principal: z.coerce
@@ -283,6 +284,12 @@ export default function FdCalculator() {
                              {displayResult ? formatCurrency(displayResult.interestEarned, displayCurrency) : "—"}
                         </p>}
                     </div>
+                     {displayResult && (
+                      <FDPieChart
+                        principal={form.getValues("principal")}
+                        interest={displayResult.interestEarned}
+                      />
+                    )}
                 </CardContent>
             </Card>
         </div>
